@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Time for Gamers</title>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  /* font & reset */
+  * { box-sizing: border-box; font-family: "Times New Roman", Times, serif; }
+  html,body { height:100%; margin:0; padding:0; }
+
+  :root{
+    --hijau-muda:#c6f4c9;      /* background utama muda */
+    --hijau-tua:#0f7a3a;       /* hijau tua indah */
+    --hijau-neon:#3bff7a;      /* neon for one heading */
+    --hijau-medium:#2f9b55;
+    --putih:#ffffff;
+    --abu:#9b9b9b;
+  }
+
+  body {
+    background: var(--hijau-muda);
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+  }
+
+  /* single-page app container */
+  .page { min-height:100vh; width:100%; padding:40px 20px; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; transition:opacity .6s ease, transform .6s ease; }
+
+  .hidden { display:none; }
+
+  /* title animation */
+  .title {
+    font-size: clamp(26px,5vw,48px);
+    letter-spacing:2px;
+    color: var(--hijau-tua);
+    text-transform:uppercase;
+    text-align:center;
+    transform-origin:center;
+    animation: titleIn .8s cubic-bezier(.2,.9,.2,1);
+  }
+  @keyframes titleIn {
+    from { transform: scale(.2) translateZ(0); opacity:0; }
+    to { transform: scale(1) translateZ(0); opacity:1; }
+  }
+
+  /* description slide up */
+  .desc {
+    max-width:900px;
+    margin-top:20px;
+    font-size:clamp(16px,2.3vw,20px);
+    color: var(--hijau-tua);
+    text-align:center;
+    background: linear-gradient(var(--hijau-medium), transparent);
+    padding:24px;
+    border-radius:14px;
+    transform: translateY(40px);
+    opacity:0;
+    transition: transform .7s ease, opacity .7s ease, background .5s ease;
+  }
+
+  .desc.visible { transform: translateY(0); opacity:1; }
+
+  /* waves separator */
+  .wave { width:100%; height:80px; display:block; margin:0 auto; }
+  .wave svg { display:block; width:100%; height:100%; }
+
+  /* moving math formulas background (first page) */
+  .math-bg {
+    position: absolute;
+    inset:0;
+    pointer-events:none;
+    overflow:hidden;
+  }
+  .math {
+    position:absolute;
+    font-size:20px;
+    color:rgba(0,0,0,.08);
+    white-space:nowrap;
+    transform: translateY(0);
+    animation: floatMath 12s linear infinite;
+  }
+  @keyframes floatMath {
+    from { transform: translateX(-120%); }
+    to { transform: translateX(120%); }
+  }
+
+  /* button styles */
+  .btn {
+    margin-top:22px;
+    padding:14px 30px;
+    border-radius:10px;
+    border:none;
+    cursor:pointer;
+    background:var(--hijau-tua);
+    color:var(--putih);
+    font-weight:700;
+    font-size:16px;
+    transition: transform .12s ease, box-shadow .12s ease;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.08);
+    transform-style:preserve-3d;
+  }
+  .btn:active { transform: translateY(-4px) scale(1.01); box-shadow:0 10px 18px rgba(0,0,0,0.12); }
+
+  /* form container styles for pages 2 & 3 */
+  .card {
+    background: rgba(255,255,255,0.06);
+    padding:28px;
+    border-radius:14px;
+    width:100%;
+    max-width:760px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+  }
+
+  label { display:block; margin-top:12px; font-size:16px; color:var(--hijau-tua); }
+  input[type="text"], input[type="number"] {
+    width:100%; padding:10px 12px; margin-top:6px; border-radius:8px; border:1px solid rgba(0,0,0,0.08);
+    background: var(--hijau-tua); color: var(--hijau-muda); font-size:16px;
+  }
+  small.note { display:block; margin-top:8px; color:#444; font-size:13px; }
+
+  /* snow canvas on page 2 */
+  #snowCanvas { position:fixed; inset:0; pointer-events:none; z-index:5; }
+
+  /* page 2 styling specifics */
+  .page2 { background: var(--hijau-muda); position:relative; }
+  .page2 .title { color: var(--hijau-neon); text-transform:none; font-weight:700; }
+  .page2 .desc { color: var(--putih); background:transparent; box-shadow:none; padding:0; margin-bottom:8px; }
+  .page2 input { color: var(--hijau-muda); }
+
+  /* page 3 styling specifics */
+  .page3 { background: var(--hijau-muda); color:var(--hijau-muda); }
+  .page3 .title, .page3 .desc { color: var(--hijau-tua); }
+  .page3 input { background:#2f9b55; color:#22cf9e; }
+
+  /* result page styling */
+  .result-page { background: linear-gradient(180deg,var(--hijau-muda), #e6f9e9); color:var(--hijau-tua); }
+  .result-card { background:var(--putih); padding:18px; border-radius:12px; width:100%; max-width:900px; box-shadow:0 12px 30px rgba(0,0,0,0.06); }
+  .result-card h3 { color:var(--hijau-tua); }
+  .conclusion { color:#666; margin-top:12px; padding:12px; border-radius:8px; background:linear-gradient(90deg,#fff,#fbfbfb); }
+
+  /* small screens */
+  @media (max-width:600px) {
+    .desc { padding:16px; }
+    .card { padding:18px; }
+    .btn { width:100%; }
+  }
+
+  /* helper fade/slide transitions for SPA navigation */
+  .fade-in { animation: fadeInPage .5s ease both; }
+  @keyframes fadeInPage { from { opacity:0; transform: translateY(12px);} to { opacity:1; transform:none; } }
+</style>
+</head>
+<body>
+
+<!-- Floating math background (first page) -->
+<div class="math-bg" id="mathBg">
+  <!-- create several formulas that move via CSS animation -->
+  <div class="math" style="top:10%; left:-30%;">E=mc^2</div>
+  <div class="math" style="top:25%; left:-10%; animation-duration:18s;">∫_0^∞ e^{-x} dx = 1</div>
+  <div class="math" style="top:55%; left:-50%; animation-duration:22s;">f(x)=ax^2+bx-c</div>
+  <div class="math" style="top:70%; left:-20%; animation-duration:14s;">Σ_{n=1}^∞ 1/n^2 = π^2/6</div>
+</div>
+
+<!-- Page 1: Welcome -->
+<section id="page1" class="page fade-in">
+  <h1 class="title">Selamat Datang di Time for Gamers!</h1>
+
+  <div class="desc" id="desc1">
+    Web ini akan membantu kalian untuk menemukan waktu bermain game yang tepat. Silahkan tekan tombol di bawah untuk mencari waktu terbaik bermain game kalian!
+  </div>
+
+  <!-- wave separator -->
+  <div class="wave" aria-hidden="true">
+    <svg viewBox="0 0 1440 120" preserveAspectRatio="none"><path d="M0,32 C240,112 480,0 720,48 C960,96 1200,16 1440,64 L1440 120 L0 120 Z" fill="#bff0b9" /></svg>
+  </div>
+
+  <button class="btn" id="toFormBtn">Ayo sini!</button>
+</section>
+
+<!-- Page 2: Form input data -->
+<section id="page2" class="page page2 hidden">
+  <!-- snow canvas -->
+  <canvas id="snowCanvas"></canvas>
+
+  <div class="card">
+    <h2 class="title">Time for Gamers</h2>
+    <p class="desc">Isi data di bawah ini sesuai dengan diri kalian yak!</p>
+
+    <label>Nama :</label>
+    <input type="text" id="nama" placeholder="Masukkan nama kamu">
+
+    <label>Umur :</label>
+    <input type="number" id="umur" placeholder="Masukkan umur">
+
+    <label>Lama bermain game dalam sehari :</label>
+    <input type="text" id="lama" placeholder="Contoh: 2 jam">
+    <small class="note">Jika kamu bermain 1 jam di pagi hari lalu 1 jam di sore hari maka jadinya 2 jam sehari!</small>
+
+    <button class="btn" id="toPeformaBtn">Peforma bermain</button>
+  </div>
+</section>
+
+<!-- Page 3: Peforma input -->
+<section id="page3" class="page page3 hidden">
+  <div class="card">
+    <h2 class="title">Peforma kamu kasi tau ke sini yuk!</h2>
+    <p class="desc">Isi peforma bermain kamu setiap 10 menit bermain game!</p>
+
+    <!-- 10 menit -->
+    <div style="margin-top:12px;">
+      <small style="color:var(--putih)">Isi tingkat peforma kamu di 10 menit pertama bermain game!</small>
+      <label>Seberapa efektif kamu menyerang dan menyelesaikan objektif? (1-100) :</label>
+      <input type="number" id="a10" min="0" max="100" value="70">
+      <label>Seberapa cepat otak memproses informasi saat bermain? (1-100) :</label>
+      <input type="number" id="b10" min="0" max="100" value="65">
+      <label>Seberapa bersih dan efisien kamu bermain atau seberapa sering melakukan kesalahan? (1-100) :</label>
+      <input type="number" id="c10" min="0" max="100" value="40">
+    </div>
+
+    <!-- 20 menit -->
+    <div style="margin-top:14px;">
+      <small style="color:var(--putih)">Isi tingkat peforma kamu di 20 menit kemudian bermain game!</small>
+      <label>Seberapa efektif kamu menyerang dan menyelesaikan objektif? (1-100) :</label>
+      <input type="number" id="a20" min="0" max="100" value="60">
+      <label>Seberapa cepat otak memproses informasi saat bermain? (1-100) :</label>
+      <input type="number" id="b20" min="0" max="100" value="55">
+      <label>Seberapa bersih dan efisien kamu bermain atau seberapa sering melakukan kesalahan? (1-100) :</label>
+      <input type="number" id="c20" min="0" max="100" value="50">
+    </div>
+
+    <!-- 30 menit -->
+    <div style="margin-top:14px;">
+      <small style="color:var(--putih)">Isi tingkat peforma kamu di 30 menit kemudian bermain game!</small>
+      <label>Seberapa efektif kamu menyerang dan menyelesaikan objektif? (1-100) :</label>
+      <input type="number" id="a30" min="0" max="100" value="45">
+      <label>Seberapa cepat otak memproses informasi saat bermain? (1-100) :</label>
+      <input type="number" id="b30" min="0" max="100" value="40">
+      <label>Seberapa bersih dan efisien kamu bermain atau seberapa sering melakukan kesalahan? (1-100) :</label>
+      <input type="number" id="c30" min="0" max="100" value="60">
+    </div>
+
+    <button class="btn" id="toResultBtn" style="margin-top:16px; background:var(--putih); color:var(--hijau-medium);">Kirim dan lihat hasil!</button>
+  </div>
+</section>
+
+<!-- Result page -->
+<section id="result" class="page result-page hidden fade-in">
+  <div class="result-card">
+    <h1 style="margin:0;">Time for Gamers!</h1>
+    <p style="margin-top:6px; color:var(--hijau-medium)">Ini hasil dari data yang kamu isi, coba perhatikan baik baik ya!</p>
+
+    <canvas id="resultChart" style="max-width:100%; margin-top:14px;"></canvas>
+
+    <div style="margin-top:12px;">
+      <h3>Kesimpulan dan Saran!</h3>
+      <div class="conclusion" id="conclusionText">
+        <!-- will be filled by JS -->
+      </div>
+      <p style="color:var(--abu); margin-top:12px;">Terimakasih sudah mencari waktu bermain kamu di sini! Semoga bermanfaat!</p>
+    </div>
+
+    <button class="btn" id="backBtn" style="margin-top:14px; background:var(--putih); color:var(--hijau-medium);">Kembali</button>
+  </div>
+</section>
+
+<script>
+/* ---------- SPA navigation & effects ---------- */
+const page1 = document.getElementById('page1');
+const page2 = document.getElementById('page2');
+const page3 = document.getElementById('page3');
+const resultPage = document.getElementById('result');
+const desc1 = document.getElementById('desc1');
+const mathBg = document.getElementById('mathBg');
+
+document.getElementById('toFormBtn').addEventListener('click', () => {
+  // animate out and show page2
+  page1.classList.add('hidden');
+  page2.classList.remove('hidden');
+  page2.classList.add('fade-in');
+  startSnow(); // start snow only when page2 shown
+});
+
+document.getElementById('toPeformaBtn').addEventListener('click', () => {
+  page2.classList.add('hidden');
+  page3.classList.remove('hidden');
+  page3.classList.add('fade-in');
+});
+
+document.getElementById('toResultBtn').addEventListener('click', () => {
+  // collect peforma inputs, compute behind the scenes, show result page
+  computeAndShowResult();
+});
+
+document.getElementById('backBtn').addEventListener('click', () => {
+  // go back to start
+  resultPage.classList.add('hidden');
+  page1.classList.remove('hidden');
+  // show math background again
+  mathBg.style.display = 'block';
+  window.scrollTo({top:0, behavior:'smooth'});
+});
+
+/* show description when scrolled to it on page1 */
+setTimeout(()=>{ desc1.classList.add('visible'); }, 300);
+
+/* hide math background when description is in view (IntersectionObserver) */
+const obs = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      // hide math bg for the desc area and make desc bg only green (no math)
+      mathBg.style.opacity = '0';
+      mathBg.style.transform = 'scale(.98)';
+    } else {
+      mathBg.style.opacity = '1';
+      mathBg.style.transform = 'scale(1)';
+    }
+  });
+},{threshold:0.4});
+obs.observe(desc1);
+
+/* ---------- Snow effect for page2 (canvas) ---------- */
+let snowRunning=false;
+function startSnow() {
+  if (snowRunning) return;
+  snowRunning=true;
+  const canvas = document.getElementById('snowCanvas');
+  const ctx = canvas.getContext('2d');
+  function resize(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const flakes = [];
+  for(let i=0;i<120;i++){
+    flakes.push({
+      x: Math.random()*canvas.width,
+      y: Math.random()*canvas.height,
+      r: Math.random()*3+1,
+      d: Math.random()*2+1
+    });
+  }
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    for(let f of flakes){
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI*2);
+      ctx.fill();
+      f.y += f.d + f.r*0.3;
+      f.x += Math.sin(f.y/20) * 0.5;
+      if(f.y > canvas.height + 10){
+        f.y = -10;
+        f.x = Math.random()*canvas.width;
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+/* ---------- Computation & charting ---------- */
+function computeAndShowResult(){
+  // Gather a,b,c for each time segment from inputs (10,20,30)
+  // Mapping (as requested): for each segment, three inputs correspond to a, b, c
+  // We'll scale them slightly so graph is reasonable: divide by 50 (so values are moderate)
+  function val(id){ const el=document.getElementById(id); return Number(el?.value||0); }
+
+  const a10 = val('a10')/50, b10 = val('b10')/50, c10 = val('c10')/50;
+  const a20 = val('a20')/50, b20 = val('b20')/50, c20 = val('c20')/50;
+  const a30 = val('a30')/50, b30 = val('b30')/50, c30 = val('c30')/50;
+
+  // For each time segment (10,20,30), we will construct a function f(x) = a x^2 + b x - c
+  // But the user expects a single function from the collected data. We'll average the coefficients across segments
+  const a = (a10 + a20 + a30) / 3;
+  const b = (b10 + b20 + b30) / 3;
+  const c = (c10 + c20 + c30) / 3;
+
+  // Build f(x) and derivatives
+  function f(x){ return a*x*x + b*x - c; }
+  function fp(x){ return 2*a*x + b; } // first derivative
+  function fpp(){ return 2*a; } // second derivative constant
+
+  // Prepare x range (0..40 minutes) with step 1
+  const xs = [];
+  const ys = [];
+  for(let x=0;x<=40;x++){
+    xs.push(x);
+    ys.push( f(x) );
+  }
+
+  // Create Chart
+  const ctx = document.getElementById('resultChart').getContext('2d');
+  if(window._chartInstance) window._chartInstance.destroy();
+  window._chartInstance = new Chart(ctx, {
+    type:'line',
+    data:{
+      labels: xs,
+      datasets:[{
+        label:'Peforma (fungsi f(x))',
+        data: ys,
+        fill:true,
+        tension:0.3,
+        borderWidth:2,
+        pointRadius:3
+      }]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{ title:{ display:true, text:'Waktu (menit)' } },
+        y:{ title:{ display:true, text:'Peforma (skala fungsi)' } }
+      }
+    }
+  });
+
+  // Analyze trend using values at 10,20,30
+  const v10 = f(10), v20 = f(20), v30 = f(30);
+  const fp10 = fp(10), fp20 = fp(20), fp30 = fp(30);
+  const f2 = fpp();
+
+  // Determine pattern per user's text:
+  // - naik lalu melambat lalu menurun => v10 < v20 and v20 > v30 (peak at middle)
+  // - naik terus (monotonically increasing) => v10 < v20 && v20 < v30
+  // - datar / tak pernah naik => roughly equal (differences small)
+  let conclusion = '';
+  if (v10 < v20 && v20 > v30) {
+    conclusion = "Wah! peforma kamu mulai menurun semakin kamu sering bermain tanpa jeda! Ayok istirahat terlebih dahulu setelah 30 menit atau 40 menit bermain agar energi kamu kembali terisi dan peforma kamu kembali meningkat saat bermain! Ingat ya.. kesehatan itu juga penting dari pada mendapatkan kesenangan semata..";
+  } else if (v10 < v20 && v20 < v30) {
+    conclusion = "Waduh! Kamu hebat dalam dunia game! Kamu pasti gamers sejati ya.. tapi tetap disarankan untuk beristirahat setelah 30 menit bermain ya! Peforma kamu yang awalnya sudah baik, jika istirahat maka semakin baik lagi! Ingat ya.. kesehatan kamu itu lebih penting dari pencapaian game kamu..";
+  } else {
+    // fallback: almost flat or other patterns
+    const diff1 = Math.abs(v20 - v10);
+    const diff2 = Math.abs(v30 - v20);
+    if (diff1 < 2 && diff2 < 2) {
+      conclusion = "Wow! Peforma kamu seimbang ya! Ini sudah bagus. Jika kamu ingin peforma kamu meningkat tanpa adanya hambatan seperti menurunnya tingkat peforma, maka kamu ambil waktu istirahat di menit 30 bermain ya! Apapun itu kesehatan dan kecerdasan otak kamu semakin meningkat jika beristirahat setelah bermain game!";
+    } else {
+      // fallback message interpreting general pattern
+      if (v10 >= v20 && v20 >= v30) {
+        conclusion = "Sepertinya peforma kamu menurun seiring waktu bermain. Disarankan untuk mengambil jeda atau istirahat tiap 30 menit agar performa kembali meningkat.";
+      } else {
+        conclusion = "Peforma kamu menunjukkan pola yang tidak monoton. Coba perhatikan kapan kamu mulai lelah dan pertimbangkan istirahat singkat agar performa stabil.";
+      }
+    }
+  }
+
+  // Put conclusion text
+  document.getElementById('conclusionText').textContent = conclusion;
+
+  // Hide math background (just in case) and show result page
+  mathBg.style.display = 'none';
+  page3.classList.add('hidden');
+  resultPage.classList.remove('hidden');
+
+  // scroll into view
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+
+/* Note: all perhitungan dijalankan di JS dan tidak ditampilkan "langung" sebagai rumus,
+   sehingga sesuai permintaan perhitungan berjalan di belakang halaman. */
+
+</script>
+</body>
+</html>
